@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db": "tsx scripts/dev-db.ts",
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test",
     "screenshots": "tsx scripts/screenshots.ts"
