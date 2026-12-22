@@ -122,7 +122,7 @@ async function PossibleMatches({ params }: { params: PageProps<"/lost-found/[id]
           No matches yet. We&apos;ll notify the owner when a similar post appears.
         </p>
       ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {matches.map((m) => (
             <ItemCard key={m.id} item={m} score={m.score} />
           ))}

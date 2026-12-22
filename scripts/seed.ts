@@ -6,7 +6,8 @@
 //   meera@campus.test   / Demo@1234
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import { User, Item, Note, CampusEvent, Conversation, Message, FileBlob } from "../src/lib/models";
+import { User, Item, Note, CampusEvent, Conversation, Message, FileBlob, Notification } from "../src/lib/models";
+import { rankMatches } from "../src/lib/matching";
 
 const DEMO_PASSWORD = "Demo@1234";
 
@@ -46,7 +47,7 @@ async function main() {
   await mongoose.connect(uri);
   console.log("Connected. Clearing old data…");
   await Promise.all(
-    [User, Item, Note, CampusEvent, Conversation, Message, FileBlob].map((m) => (m as mongoose.Model<unknown>).deleteMany({})),
+    [User, Item, Note, CampusEvent, Conversation, Message, FileBlob, Notification].map((m) => (m as mongoose.Model<unknown>).deleteMany({})),
   );
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -78,7 +79,30 @@ async function main() {
       description: "Three keys on a red keychain. Kept safely with me.",
       date: daysFromNow(-5), owner: riya._id, status: "resolved",
     },
+    {
+      kind: "found", title: "Black earphones in a white case", category: "Electronics", location: "Library",
+      description: "boAt earbuds, black, in a white charging case. Found on a reading table, kept at the library desk.",
+      date: daysFromNow(0), owner: arjun._id,
+    },
+    {
+      kind: "lost", title: "Casio fx-991 calculator", category: "Electronics", location: "Room 503",
+      description: "Grey scientific calculator with my roll number scratched on the back. Left after the Maths-3 exam.",
+      date: daysFromNow(-2), owner: meera._id,
+    },
+    {
+      kind: "found", title: "Navy blue Wildcraft backpack", category: "Bags", location: "College bus stop",
+      description: "Backpack left on the bench at the bus stop, has a DBMS textbook inside.",
+      date: daysFromNow(-1), owner: meera._id,
+    },
   ]);
+
+  // Smart matching on the demo data: tell owners of lost items about similar found ones.
+  for (const found of items.filter((i) => i.kind === "found" && i.status === "open")) {
+    const lostOpen = items.filter((i) => i.kind === "lost" && i.status === "open");
+    for (const m of rankMatches(found, lostOpen)) {
+      await Notification.create({ user: m.item.owner, item: m.item._id, matchedItem: found._id, score: m.score });
+    }
+  }
 
   const notes: { title: string; subject: string; semester: number; owner: mongoose.Types.ObjectId; description: string }[] = [
     { title: "DBMS Unit 3 – Normalization", subject: "DBMS", semester: 3, owner: riya._id, description: "1NF to BCNF with solved examples." },

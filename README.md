@@ -6,6 +6,25 @@ A full-stack campus app for college students: **Lost & Found**, **shared notes**
 
 Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **MongoDB + Mongoose**, **TypeScript** and **Tailwind CSS**.
 
+![Campus Connect demo](docs/screenshots/demo.gif)
+
+**Try it without signing up:** click **Try as student** or **Try as admin** on the home page.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/01-landing.jpg) | ![Student dashboard](docs/screenshots/02-dashboard.jpg) |
+| **Landing page** with one-click demo | **Dashboard** |
+| ![Lost and found list](docs/screenshots/03-lost-found.jpg) | ![Smart matches on an item](docs/screenshots/04-smart-matches.jpg) |
+| **Lost & Found** with search and filters | **Smart matching** on an item page |
+| ![Chat](docs/screenshots/05-chat.jpg) | ![Notifications](docs/screenshots/09-notifications.jpg) |
+| **Chat** about an item | **Match notifications** |
+| ![Shared notes](docs/screenshots/06-notes.jpg) | ![Campus events](docs/screenshots/07-events.jpg) |
+| **Shared notes** | **Campus events** with RSVP |
+| ![Admin dashboard](docs/screenshots/08-admin.jpg) | ![Mobile view](docs/screenshots/10-mobile.jpg) |
+| **Admin dashboard** (demo admin is read-only) | **Mobile** layout |
+
 ## Features
 
 | Area | What it does |
@@ -104,4 +123,5 @@ The **unit tests** (`tests/unit`) use Node's built-in test runner. The **end-to-
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
 | `npm test` | unit tests |
+| `npm run screenshots` | retake the README screenshots (needs the app running on port 3300) |
 | `npm run test:e2e` | Playwright browser tests |
