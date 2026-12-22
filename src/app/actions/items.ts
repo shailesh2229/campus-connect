@@ -10,7 +10,7 @@ import { saveUpload, hasFile } from "@/lib/files";
 import { findOrCreateConversation } from "@/lib/chat";
 import { notifyMatches } from "@/lib/queries";
 import { ITEM_CATEGORIES, MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/lib/constants";
-import { isObjectId, type FormState } from "@/lib/utils";
+import { isObjectId, formValues, type FormState } from "@/lib/utils";
 
 const itemSchema = z.object({
   kind: z.enum(["lost", "found"], "Choose lost or found."),
@@ -24,9 +24,10 @@ const itemSchema = z.object({
 });
 
 export async function createItem(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
   const user = await requireUser();
   const parsed = itemSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) return { values, fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   await connectDB();
   let photo: string | undefined;
@@ -37,7 +38,7 @@ export async function createItem(_prev: FormState, formData: FormData): Promise<
       maxBytes: MAX_PHOTO_BYTES,
       label: "Photo",
     });
-    if ("error" in saved) return { fieldErrors: { photo: [saved.error] } };
+    if ("error" in saved) return { values, fieldErrors: { photo: [saved.error] } };
     photo = saved.id;
   }
 

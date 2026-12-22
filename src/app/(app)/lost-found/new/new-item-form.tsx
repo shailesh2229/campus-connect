@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 export function NewItemForm() {
   const [state, action] = useActionState(createItem, undefined);
+  const v = state?.values; // refill fields after an error (React resets the form)
   const [kind, setKind] = useState<"lost" | "found">("lost");
   const [preview, setPreview] = useState<string | null>(null);
   const err = state?.fieldErrors;
@@ -46,12 +47,12 @@ export function NewItemForm() {
       </fieldset>
 
       <Field label="Title" name="title" errors={err?.title}>
-        <input id="title" name="title" required maxLength={80} placeholder="e.g. Black boAt earphones" className={inputClass} />
+        <input id="title" name="title" defaultValue={v?.title} required maxLength={80} placeholder="e.g. Black boAt earphones" className={inputClass} />
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category" name="category" errors={err?.category}>
-          <select id="category" name="category" required defaultValue="" className={inputClass}>
+          <select key={v?.category} id="category" name="category" required defaultValue={v?.category ?? ""} className={inputClass}>
             <option value="" disabled>
               Select…
             </option>
@@ -61,18 +62,19 @@ export function NewItemForm() {
           </select>
         </Field>
         <Field label={kind === "lost" ? "Date lost" : "Date found"} name="date" errors={err?.date}>
-          <input id="date" name="date" type="date" required className={inputClass} />
+          <input id="date" name="date" defaultValue={v?.date} type="date" required className={inputClass} />
         </Field>
       </div>
 
       <Field label="Where?" name="location" errors={err?.location}>
-        <input id="location" name="location" required maxLength={80} placeholder="e.g. Library, 2nd floor" className={inputClass} />
+        <input id="location" name="location" defaultValue={v?.location} required maxLength={80} placeholder="e.g. Library, 2nd floor" className={inputClass} />
       </Field>
 
       <Field label="Details" name="description" errors={err?.description}>
         <textarea
           id="description"
           name="description"
+          defaultValue={v?.description}
           required
           rows={4}
           maxLength={1000}

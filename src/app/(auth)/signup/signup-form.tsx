@@ -7,20 +7,21 @@ import { DEPARTMENTS } from "@/lib/constants";
 
 export function SignupForm() {
   const [state, action] = useActionState(signup, undefined);
+  const v = state?.values; // refill fields after an error (React resets the form)
   const err = state?.fieldErrors;
   return (
     <form action={action} className="space-y-4">
       <FormError message={state?.error} />
       <Field label="Full name" name="name" errors={err?.name}>
-        <input id="name" name="name" autoComplete="name" required className={inputClass} />
+        <input id="name" name="name" defaultValue={v?.name} autoComplete="name" required className={inputClass} />
       </Field>
       <Field label="Email" name="email" errors={err?.email}>
-        <input id="email" name="email" type="email" autoComplete="email" required className={inputClass} />
+        <input id="email" name="email" defaultValue={v?.email} type="email" autoComplete="email" required className={inputClass} />
       </Field>
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
           <Field label="Department" name="department" errors={err?.department}>
-            <select id="department" name="department" required defaultValue="" className={inputClass}>
+            <select key={v?.department} id="department" name="department" required defaultValue={v?.department ?? ""} className={inputClass}>
               <option value="" disabled>
                 Select…
               </option>
@@ -31,7 +32,7 @@ export function SignupForm() {
           </Field>
         </div>
         <Field label="Year" name="year" errors={err?.year}>
-          <select id="year" name="year" required defaultValue="" className={inputClass}>
+          <select key={v?.year} id="year" name="year" required defaultValue={v?.year ?? ""} className={inputClass}>
             <option value="" disabled>
               –
             </option>

@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { connectDB } from "./db";
 import { CampusEvent, Item, Note, Notification, User } from "./models";
 import { MAX_DAYS_APART, rankMatches } from "./matching";
+import { maskEmail } from "./permissions";
 
 /* ---------- Lost & Found ---------- */
 export type ItemCardData = {
@@ -339,8 +340,3 @@ export async function listUsers(q?: string, { hideEmails = false } = {}) {
   }));
 }
 
-// "riya.shah@college.edu" -> "r•••@college.edu"
-export function maskEmail(email: string) {
-  const [name, domain] = email.split("@");
-  return `${name.slice(0, 1)}•••@${domain ?? ""}`;
-}

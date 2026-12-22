@@ -2,7 +2,18 @@ export type FormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   ok?: boolean;
+  /** What the user typed, sent back so the form can refill itself after an error. */
+  values?: Record<string, string>;
 } | undefined;
+
+/** Text fields from a form, minus secrets like passwords. Files are skipped. */
+export function formValues(formData: FormData, omit: string[] = ["password"]) {
+  const values: Record<string, string> = {};
+  for (const [key, value] of formData) {
+    if (typeof value === "string" && !omit.includes(key) && !key.startsWith("$ACTION")) values[key] = value;
+  }
+  return values;
+}
 
 export function timeAgo(date: Date | string) {
   const diff = (Date.now() - new Date(date).getTime()) / 1000;

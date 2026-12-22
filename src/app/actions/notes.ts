@@ -8,7 +8,7 @@ import { connectDB } from "@/lib/db";
 import { FileBlob, Note } from "@/lib/models";
 import { hasFile, saveUpload } from "@/lib/files";
 import { MAX_NOTE_BYTES, NOTE_TYPES } from "@/lib/constants";
-import { isObjectId, type FormState } from "@/lib/utils";
+import { isObjectId, formValues, type FormState } from "@/lib/utils";
 
 const noteSchema = z.object({
   title: z.string().trim().min(3, "Title is too short.").max(100),
@@ -18,16 +18,17 @@ const noteSchema = z.object({
 });
 
 export async function createNote(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
   const user = await requireUser();
   const parsed = noteSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) return { values, fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   const upload = formData.get("file");
-  if (!hasFile(upload)) return { fieldErrors: { file: ["Choose a PDF file."] } };
+  if (!hasFile(upload)) return { values, fieldErrors: { file: ["Choose a PDF file."] } };
 
   await connectDB();
   const saved = await saveUpload(upload, user.id, { types: NOTE_TYPES, maxBytes: MAX_NOTE_BYTES, label: "Notes file" });
-  if ("error" in saved) return { fieldErrors: { file: [saved.error] } };
+  if ("error" in saved) return { values, fieldErrors: { file: [saved.error] } };
 
   await Note.create({ ...parsed.data, file: saved.id, owner: user.id });
   revalidatePath("/notes");

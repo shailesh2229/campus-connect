@@ -6,7 +6,7 @@ import { z } from "zod";
 import { canManage, canModerate, requireAdmin, requireUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { CampusEvent } from "@/lib/models";
-import { isObjectId, type FormState } from "@/lib/utils";
+import { isObjectId, formValues, type FormState } from "@/lib/utils";
 
 const eventSchema = z.object({
   title: z.string().trim().min(3, "Title is too short.").max(100),
@@ -19,6 +19,7 @@ const eventSchema = z.object({
 });
 
 export async function createEvent(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
   const user = await requireUser();
   const raw = Object.fromEntries(formData) as Record<string, string>;
   // <input type="datetime-local"> has no timezone; the browser sends its offset alongside.
@@ -30,7 +31,7 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
     }
   }
   const parsed = eventSchema.safeParse(raw);
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) return { values, fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   await connectDB();
   // Admin events go live at once; student events wait for approval.

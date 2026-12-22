@@ -46,13 +46,4 @@ export async function requireAdmin() {
   return user;
 }
 
-// A real admin can manage everything. The demo admin is "look, don't touch":
-// it can only change things that belong to demo accounts, so visitors trying
-// the demo can never block real users or delete real posts.
-export function canModerate(user: CurrentUser) {
-  return user.role === "admin" && !user.isDemo;
-}
-
-export function canManage(user: CurrentUser, ownerId: string) {
-  return ownerId === user.id || canModerate(user);
-}
+export { canManage, canModerate } from "./permissions";

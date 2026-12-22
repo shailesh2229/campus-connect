@@ -26,7 +26,7 @@ Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **Mong
 - **Cache Components / Partial Prerendering:** each page's static frame loads instantly and the user-specific part streams in behind a `<Suspense>` skeleton.
 - **Files** (photos, PDFs) are stored in MongoDB and served through authenticated route handlers.
 - **REST API** for chat: `GET/POST /api/conversations/:id/messages`.
-- **Matching algorithm** (`src/lib/matching.ts`): words are lower-cased, stop-words removed and lightly stemmed; the score is 60% keyword overlap (Jaccard), 15% place overlap and 25% date closeness (0 after 14 days). Only opposite kinds in the same category can match, and they must share at least one word. Pure functions (no database), so they are easy to unit-test.
+- **Matching algorithm** (`src/lib/matching.ts`): words are lower-cased, stop-words removed and lightly stemmed; the score is 60% keyword overlap (Jaccard), 15% place overlap and 25% date closeness (0 after 14 days). Only opposite kinds in the same category can match, and they must share at least one word. Pure functions (no database), so they are unit-tested.
 
 ## Project structure
 
@@ -40,8 +40,12 @@ src/
   components/                   UI pieces (cards, forms, nav, charts)
   lib/                          db connection, models, auth, queries, chat, matching, demo accounts
   proxy.ts                      login redirect check
+tests/
+  unit/                         fast tests for matching, permissions, helpers
+  e2e/                          Playwright browser tests
 scripts/
   dev-db.ts                     local MongoDB for development
+  test-db.ts                    in-memory MongoDB for the browser tests
   seed.ts                       demo data
 ```
 
@@ -76,6 +80,15 @@ Open http://localhost:3000 and click **Try as student** or **Try as admin**, or 
 3. Import the repo on **Vercel**, add `MONGODB_URI` and `SESSION_SECRET` as environment variables, and deploy. Guest login is on by default; set `ENABLE_GUEST_LOGIN=false` to hide it.
 4. Run `npm run seed` once against the Atlas database if you want demo data there.
 
+## Tests
+
+```bash
+npm test            # unit tests (matching, permissions, helpers) — under a second
+npm run test:e2e    # browser tests with Playwright
+```
+
+The **unit tests** (`tests/unit`) use Node's built-in test runner. The **end-to-end tests** (`tests/e2e`) start a fresh in-memory MongoDB and a production build, then click through the real app in Chromium: sign-up and login, the guest demo, the read-only demo admin, and a lost/found match that sends a notification. The first time, install the browser with `npx playwright install chromium`.
+
 ## Scripts
 
 | Command | What it does |
@@ -86,3 +99,5 @@ Open http://localhost:3000 and click **Try as student** or **Try as admin**, or 
 | `npm run build` | production build |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
+| `npm test` | unit tests |
+| `npm run test:e2e` | Playwright browser tests |
