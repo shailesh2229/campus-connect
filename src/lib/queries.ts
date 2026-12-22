@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { Types } from "mongoose";
 import { connectDB } from "./db";
-import { CampusEvent, Item, Note, User } from "./models";
+import { CampusEvent, Item, Note, Notification, User } from "./models";
+import { MAX_DAYS_APART, rankMatches } from "./matching";
 
 /* ---------- Lost & Found ---------- */
 export type ItemCardData = {
@@ -39,14 +41,15 @@ export async function listItems(f: ItemFilters, limit = 60): Promise<ItemCardDat
   return docs.map(toItemCard);
 }
 
-export async function getItem(id: string) {
+// cache(): the item page and its "Possible matches" part share one database read.
+export const getItem = cache(async (id: string) => {
   if (!Types.ObjectId.isValid(id)) return null;
   await connectDB();
   const doc = await Item.findById(id)
     .populate<{ owner: { _id: Types.ObjectId; name: string } }>("owner", "name department")
     .lean();
   return doc ? toItemCard(doc) : null;
-}
+});
 
 function toItemCard(d: {
   _id: Types.ObjectId;
@@ -74,6 +77,85 @@ function toItemCard(d: {
     createdAt: d.createdAt ?? new Date(),
     owner: { id: d.owner ? String(d.owner._id) : "", name: d.owner?.name ?? "Deleted user" },
   };
+}
+
+/* ---------- Smart matching ---------- */
+export type ItemMatch = ItemCardData & { score: number };
+
+// Open posts of the other kind, same category, dated close enough to be the same object.
+export async function findMatches(item: ItemCardData, limit = 4): Promise<ItemMatch[]> {
+  await connectDB();
+  const windowMs = MAX_DAYS_APART * 2 * 86_400_000;
+  const docs = await Item.find({
+    _id: { $ne: item.id },
+    kind: item.kind === "lost" ? "found" : "lost",
+    category: item.category,
+    status: "open",
+    date: { $gte: new Date(item.date.getTime() - windowMs), $lte: new Date(item.date.getTime() + windowMs) },
+  })
+    .sort({ createdAt: -1 })
+    .limit(300)
+    .populate<{ owner: { _id: Types.ObjectId; name: string } }>("owner", "name")
+    .lean();
+  return rankMatches(item, docs.map(toItemCard), limit).map((m) => ({ ...m.item, score: m.score }));
+}
+
+// After a new post, tell the owners of matching posts. Each pair is only notified once.
+export async function notifyMatches(itemId: string) {
+  const item = await getItem(itemId);
+  if (!item) return 0;
+  const matches = await findMatches(item, 10);
+  const targets = matches.filter((m) => m.owner.id && m.owner.id !== item.owner.id);
+  await Promise.all(
+    targets.map((m) =>
+      Notification.updateOne(
+        { user: m.owner.id, item: m.id, matchedItem: item.id },
+        { $setOnInsert: { kind: "match", score: m.score, read: false } },
+        { upsert: true },
+      ),
+    ),
+  );
+  return targets.length;
+}
+
+export type NotificationData = {
+  id: string;
+  read: boolean;
+  score: number;
+  createdAt: Date;
+  item: { id: string; title: string; kind: "lost" | "found" };
+  matched: { id: string; title: string; kind: "lost" | "found"; location: string };
+};
+
+export async function listNotifications(userId: string, limit = 50): Promise<NotificationData[]> {
+  await connectDB();
+  type Ref = { _id: Types.ObjectId; title: string; kind: string; location: string } | null;
+  const docs = await Notification.find({ user: userId })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .populate<{ item: Ref }>("item", "title kind location")
+    .populate<{ matchedItem: Ref }>("matchedItem", "title kind location")
+    .lean();
+  return docs
+    .filter((d) => d.item && d.matchedItem) // skip ones whose posts were deleted
+    .map((d) => ({
+      id: String(d._id),
+      read: d.read,
+      score: d.score,
+      createdAt: d.createdAt,
+      item: { id: String(d.item!._id), title: d.item!.title, kind: d.item!.kind === "found" ? "found" : "lost" },
+      matched: {
+        id: String(d.matchedItem!._id),
+        title: d.matchedItem!.title,
+        kind: d.matchedItem!.kind === "found" ? "found" : "lost",
+        location: d.matchedItem!.location,
+      },
+    }));
+}
+
+export async function countUnreadNotifications(userId: string) {
+  await connectDB();
+  return Notification.countDocuments({ user: userId, read: false });
 }
 
 /* ---------- Notes ---------- */

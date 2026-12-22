@@ -3,7 +3,7 @@ import { jwtVerify } from "jose";
 
 // Optimistic check only: real permission checks happen again on the server
 // (getCurrentUser / requireUser) next to every data read and action.
-const PROTECTED = ["/dashboard", "/lost-found", "/notes", "/events", "/messages", "/profile", "/admin"];
+const PROTECTED = ["/dashboard", "/lost-found", "/notes", "/events", "/messages", "/profile", "/admin", "/notifications"];
 const GUEST_ONLY = ["/", "/login", "/signup"];
 
 async function hasValidSession(req: NextRequest) {

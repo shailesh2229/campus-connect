@@ -24,7 +24,11 @@ export function ItemPhoto({ item, className }: { item: ItemCardData; className: 
   );
 }
 
-export function ItemCard({ item }: { item: ItemCardData }) {
+export function matchLabel(score: number) {
+  return score >= 0.45 ? "Strong match" : "Possible match";
+}
+
+export function ItemCard({ item, score }: { item: ItemCardData; score?: number }) {
   return (
     <Link
       href={`/lost-found/${item.id}`}
@@ -36,6 +40,11 @@ export function ItemCard({ item }: { item: ItemCardData }) {
           <KindBadge kind={item.kind} />
           {item.status === "resolved" && <Badge tone="slate">Resolved</Badge>}
         </div>
+        {score !== undefined && (
+          <div className="absolute right-3 top-3">
+            <Badge tone={score >= 0.45 ? "emerald" : "amber"}>{matchLabel(score)}</Badge>
+          </div>
+        )}
       </div>
       <div className="p-4">
         <h3 className="line-clamp-1 font-semibold text-slate-900 group-hover:text-indigo-600">{item.title}</h3>

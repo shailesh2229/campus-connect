@@ -175,6 +175,31 @@ const messageSchema = new Schema<IMessage>(
 );
 messageSchema.index({ conversation: 1, createdAt: 1 });
 
+export interface INotification {
+  user: Types.ObjectId; // who should see it
+  kind: "match";
+  item: Types.ObjectId; // the user's own post
+  matchedItem: Types.ObjectId; // the new post that may be the same object
+  score: number;
+  read: boolean;
+  createdAt: Date;
+}
+
+const notificationSchema = new Schema<INotification>(
+  {
+    user: { type: ObjectId, ref: "User", required: true },
+    kind: { type: String, enum: ["match"], default: "match" },
+    item: { type: ObjectId, ref: "Item", required: true },
+    matchedItem: { type: ObjectId, ref: "Item", required: true },
+    score: { type: Number, default: 0 },
+    read: { type: Boolean, default: false },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+notificationSchema.index({ user: 1, createdAt: -1 });
+// Never tell someone about the same pair twice.
+notificationSchema.index({ user: 1, item: 1, matchedItem: 1 }, { unique: true });
+
 function getModel<T>(name: string, schema: Schema<T>): Model<T> {
   // In dev, hot reload re-runs this file: rebuild the model so schema edits take effect.
   if (process.env.NODE_ENV !== "production" && models[name]) deleteModel(name);
@@ -188,3 +213,4 @@ export const Note = getModel("Note", noteSchema);
 export const CampusEvent = getModel("Event", eventSchema);
 export const Conversation = getModel("Conversation", conversationSchema);
 export const Message = getModel("Message", messageSchema);
+export const Notification = getModel("Notification", notificationSchema);

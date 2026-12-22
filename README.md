@@ -10,6 +10,7 @@ Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **Mong
 |---|---|
 | **Accounts** | Sign up / log in with email + password (bcrypt hashes), JWT session in an httpOnly cookie, student and admin roles, blocked users can't log in |
 | **Lost & Found** | Post lost or found items with a photo, search and filter by type, category and status, mark as resolved |
+| **Smart matching** | When a found item is posted, it is compared with open lost items (and the other way round) by keywords, place and date. Matches show on the item page as "Strong" or "Possible", and the other owner gets a notification (bell icon with unread count) |
 | **Chat** | "I found it" / "It's mine" opens a private 1-to-1 chat about the item; new messages appear live (polling every 3 s); unread badge in the header |
 | **Notes** | Upload PDF notes by subject and semester, download counter, likes, sort by newest or most downloaded |
 | **Events** | Students propose events, admins approve or reject them, RSVP ("I'm going") with attendee count |
@@ -25,6 +26,7 @@ Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **Mong
 - **Cache Components / Partial Prerendering:** each page's static frame loads instantly and the user-specific part streams in behind a `<Suspense>` skeleton.
 - **Files** (photos, PDFs) are stored in MongoDB and served through authenticated route handlers.
 - **REST API** for chat: `GET/POST /api/conversations/:id/messages`.
+- **Matching algorithm** (`src/lib/matching.ts`): words are lower-cased, stop-words removed and lightly stemmed; the score is 60% keyword overlap (Jaccard), 15% place overlap and 25% date closeness (0 after 14 days). Only opposite kinds in the same category can match, and they must share at least one word. Pure functions (no database), so they are easy to unit-test.
 
 ## Project structure
 
@@ -32,11 +34,11 @@ Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **Mong
 src/
   app/
     (auth)/login, signup        login and sign-up pages
-    (app)/dashboard, lost-found, notes, events, messages, admin, profile
-    actions/                    Server Actions (auth, items, notes, events, admin)
+    (app)/dashboard, lost-found, notes, events, messages, notifications, admin, profile
+    actions/                    Server Actions (auth, items, notes, events, admin, notifications)
     api/                        route handlers (files, note download, chat)
   components/                   UI pieces (cards, forms, nav, charts)
-  lib/                          db connection, models, auth, queries, chat
+  lib/                          db connection, models, auth, queries, chat, matching, demo accounts
   proxy.ts                      login redirect check
 scripts/
   dev-db.ts                     local MongoDB for development

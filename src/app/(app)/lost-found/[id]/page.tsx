@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { canManage as canManageContent, requireUser } from "@/lib/auth";
-import { getItem } from "@/lib/queries";
+import { findMatches, getItem } from "@/lib/queries";
 import { contactOwner, deleteItem, toggleResolved } from "@/app/actions/items";
-import { ItemPhoto, KindBadge } from "@/components/item-card";
+import { ItemCard, ItemPhoto, KindBadge } from "@/components/item-card";
 import { Avatar, Badge, Card } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -18,6 +18,9 @@ export default function ItemPage({ params }: PageProps<"/lost-found/[id]">) {
       </Link>
       <Suspense fallback={<div className="mt-4 h-96 animate-pulse rounded-2xl bg-slate-200/60" />}>
         <ItemDetails params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <PossibleMatches params={params} />
       </Suspense>
     </div>
   );
@@ -90,5 +93,41 @@ async function ItemDetails({ params }: { params: PageProps<"/lost-found/[id]">["
         )}
       </div>
     </div>
+  );
+}
+
+// Smart matching: lost posts show similar found posts, and the other way round.
+async function PossibleMatches({ params }: { params: PageProps<"/lost-found/[id]">["params"] }) {
+  await requireUser();
+  const { id } = await params;
+  const item = await getItem(id);
+  if (!item || item.status !== "open") return null;
+  const matches = await findMatches(item);
+
+  return (
+    <section className="mt-10" aria-labelledby="matches-heading">
+      <div className="flex items-center gap-2">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+          <Icon name="sparkles" className="h-5 w-5" />
+        </span>
+        <h2 id="matches-heading" className="text-lg font-bold text-slate-900">
+          Possible matches
+        </h2>
+      </div>
+      <p className="mt-1 text-sm text-slate-500">
+        {item.kind === "lost" ? "Found" : "Lost"} posts in {item.category} with similar words, place and date.
+      </p>
+      {matches.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">
+          No matches yet. We&apos;ll notify the owner when a similar post appears.
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {matches.map((m) => (
+            <ItemCard key={m.id} item={m} score={m.score} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

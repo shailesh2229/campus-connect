@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canManage, requireUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import { Item, FileBlob } from "@/lib/models";
+import { Item, FileBlob, Notification } from "@/lib/models";
 import { saveUpload, hasFile } from "@/lib/files";
 import { findOrCreateConversation } from "@/lib/chat";
+import { notifyMatches } from "@/lib/queries";
 import { ITEM_CATEGORIES, MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/lib/constants";
 import { isObjectId, type FormState } from "@/lib/utils";
 
@@ -41,6 +42,11 @@ export async function createItem(_prev: FormState, formData: FormData): Promise<
   }
 
   const item = await Item.create({ ...parsed.data, photo, owner: user.id });
+  try {
+    await notifyMatches(String(item._id));
+  } catch (err) {
+    console.error("Could not send match notifications", err); // the post itself is saved, so carry on
+  }
   revalidatePath("/lost-found");
   redirect(`/lost-found/${item._id}`);
 }
@@ -68,6 +74,7 @@ export async function deleteItem(itemId: string) {
   const item = await ownItemOrAdmin(itemId);
   if (!item) return;
   if (item.photo) await FileBlob.deleteOne({ _id: item.photo });
+  await Notification.deleteMany({ $or: [{ item: item._id }, { matchedItem: item._id }] });
   await item.deleteOne();
   revalidatePath("/lost-found");
   redirect("/lost-found");

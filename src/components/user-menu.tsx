@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { countUnreadConversations } from "@/lib/chat";
+import { countUnreadNotifications } from "@/lib/queries";
 import { logout } from "@/app/actions/auth";
 import { initials } from "@/lib/utils";
 import { Icon } from "./icons";
@@ -14,7 +15,10 @@ export async function UserMenu() {
       </Link>
     );
   }
-  const unread = await countUnreadConversations(user.id);
+  const [unread, alerts] = await Promise.all([
+    countUnreadConversations(user.id),
+    countUnreadNotifications(user.id),
+  ]);
 
   return (
     <div className="flex items-center gap-2">
@@ -26,6 +30,18 @@ export async function UserMenu() {
           <Icon name="shield" className="h-4 w-4" /> Admin
         </Link>
       )}
+      <Link
+        href="/notifications"
+        aria-label={alerts ? `Notifications, ${alerts} new` : "Notifications"}
+        className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+      >
+        <Icon name="bell" />
+        {alerts > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
+            {alerts}
+          </span>
+        )}
+      </Link>
       <Link
         href="/messages"
         aria-label={unread ? `Messages, ${unread} unread` : "Messages"}
