@@ -1,5 +1,7 @@
 # Campus Connect
 
+[![CI](https://github.com/shailesh2229/campus-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/shailesh2229/campus-connect/actions/workflows/ci.yml)
+
 A full-stack campus app for college students: **Lost & Found**, **shared notes**, **campus events** and **chat** — with logins, roles and an admin dashboard.
 
 Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **MongoDB + Mongoose**, **TypeScript** and **Tailwind CSS**.
@@ -88,6 +90,8 @@ npm run test:e2e    # browser tests with Playwright
 ```
 
 The **unit tests** (`tests/unit`) use Node's built-in test runner. The **end-to-end tests** (`tests/e2e`) start a fresh in-memory MongoDB and a production build, then click through the real app in Chromium: sign-up and login, the guest demo, the read-only demo admin, and a lost/found match that sends a notification. The first time, install the browser with `npx playwright install chromium`.
+
+**Continuous integration:** every push and pull request runs lint, typecheck, unit tests and the browser tests on GitHub Actions (`.github/workflows/ci.yml`). If a browser test fails, the Playwright report is saved as a download on the run page.
 
 ## Scripts
 
