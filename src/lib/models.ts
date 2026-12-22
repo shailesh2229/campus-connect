@@ -1,4 +1,4 @@
-import { Schema, model, models, type Model, Types } from "mongoose";
+import { Schema, deleteModel, model, models, type Model, Types } from "mongoose";
 
 // Plain TypeScript shapes for each collection. Writing them by hand keeps
 // type-checking fast (Mongoose's automatic inference is very heavy).
@@ -10,6 +10,7 @@ export interface IUser {
   year: number;
   role: "student" | "admin";
   banned: boolean;
+  isDemo: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -90,6 +91,8 @@ const userSchema = new Schema<IUser>(
     year: { type: Number, min: 1, max: 4, required: true },
     role: { type: String, enum: ["student", "admin"], default: "student" },
     banned: { type: Boolean, default: false },
+    // Guest accounts used by the "Try the demo" buttons. They have no usable password.
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
@@ -173,6 +176,8 @@ const messageSchema = new Schema<IMessage>(
 messageSchema.index({ conversation: 1, createdAt: 1 });
 
 function getModel<T>(name: string, schema: Schema<T>): Model<T> {
+  // In dev, hot reload re-runs this file: rebuild the model so schema edits take effect.
+  if (process.env.NODE_ENV !== "production" && models[name]) deleteModel(name);
   return (models[name] as Model<T> | undefined) ?? model<T>(name, schema);
 }
 

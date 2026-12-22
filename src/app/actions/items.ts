@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth";
+import { canManage, requireUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Item, FileBlob } from "@/lib/models";
 import { saveUpload, hasFile } from "@/lib/files";
@@ -51,7 +51,7 @@ async function ownItemOrAdmin(itemId: string) {
   await connectDB();
   const item = await Item.findById(itemId);
   if (!item) return null;
-  if (String(item.owner) !== user.id && user.role !== "admin") return null;
+  if (!canManage(user, String(item.owner))) return null;
   return item;
 }
 

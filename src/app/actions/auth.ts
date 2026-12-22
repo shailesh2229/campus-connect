@@ -7,6 +7,7 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/lib/models";
 import { createSession, deleteSession } from "@/lib/session";
 import { DEPARTMENTS } from "@/lib/constants";
+import { ensureDemoPendingEvent, ensureDemoUser, guestLoginEnabled, type DemoRole } from "@/lib/demo";
 import type { FormState } from "@/lib/utils";
 
 const signupSchema = z.object({
@@ -56,7 +57,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   await connectDB();
   const user = await User.findOne({ email: parsed.data.email });
   // Same message for "no user" and "wrong password" so emails can't be guessed.
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  if (!user || user.isDemo || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
     return { error: "Wrong email or password." };
   }
   if (user.banned) {
@@ -64,6 +65,15 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   }
   await createSession({ userId: String(user._id), role: user.role === "admin" ? "admin" : "student" });
   redirect(user.role === "admin" ? "/admin" : "/dashboard");
+}
+
+// "Try the demo" buttons: sign in as a shared guest account without a password.
+export async function guestLogin(role: DemoRole) {
+  if (!guestLoginEnabled() || (role !== "student" && role !== "admin")) redirect("/login");
+  const user = await ensureDemoUser(role);
+  if (role === "admin") await ensureDemoPendingEvent();
+  await createSession({ userId: String(user._id), role });
+  redirect(role === "admin" ? "/admin" : "/dashboard");
 }
 
 export async function logout() {

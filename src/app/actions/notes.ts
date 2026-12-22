@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth";
+import { canManage, requireUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { FileBlob, Note } from "@/lib/models";
 import { hasFile, saveUpload } from "@/lib/files";
@@ -49,7 +49,7 @@ export async function deleteNote(noteId: string) {
   await connectDB();
   const note = await Note.findById(noteId);
   if (!note) return;
-  if (String(note.owner) !== user.id && user.role !== "admin") return;
+  if (!canManage(user, String(note.owner))) return;
   await FileBlob.deleteOne({ _id: note.file });
   await note.deleteOne();
   revalidatePath("/notes");

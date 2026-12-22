@@ -38,10 +38,13 @@ export function SubmitButton({
   children,
   pendingText,
   className,
+  variant = "primary",
 }: {
   children: React.ReactNode;
   pendingText?: string;
   className?: string;
+  /** "plain" leaves out the indigo colours so className can set its own. */
+  variant?: "primary" | "plain";
 }) {
   const { pending } = useFormStatus();
   return (
@@ -49,7 +52,8 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60",
+        variant === "primary" && "bg-indigo-600 text-white hover:bg-indigo-500",
         className,
       )}
     >

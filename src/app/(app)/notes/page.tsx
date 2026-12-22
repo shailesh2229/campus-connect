@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageHeader, EmptyState, GridSkeleton } from "@/components/ui";
 import { NoteCard } from "@/components/note-card";
 import { inputClassServer } from "@/components/styles";
-import { requireUser } from "@/lib/auth";
+import { canManage, requireUser } from "@/lib/auth";
 import { listNotes } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Notes" };
@@ -70,7 +70,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/notes">["se
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {notes.map((n) => (
-            <NoteCard key={n.id} note={n} canDelete={n.owner.id === user.id || user.role === "admin"} />
+            <NoteCard key={n.id} note={n} canDelete={canManage(user, n.owner.id)} />
           ))}
         </div>
       )}

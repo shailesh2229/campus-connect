@@ -12,6 +12,7 @@ export type CurrentUser = {
   department: string;
   year: number;
   role: "student" | "admin";
+  isDemo: boolean;
 };
 
 // Data Access Layer: the only place that turns the cookie into a user.
@@ -29,6 +30,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     department: user.department,
     year: user.year,
     role: user.role === "admin" ? "admin" : "student",
+    isDemo: Boolean(user.isDemo),
   };
 });
 
@@ -42,4 +44,15 @@ export async function requireAdmin() {
   const user = await requireUser();
   if (user.role !== "admin") redirect("/dashboard");
   return user;
+}
+
+// A real admin can manage everything. The demo admin is "look, don't touch":
+// it can only change things that belong to demo accounts, so visitors trying
+// the demo can never block real users or delete real posts.
+export function canModerate(user: CurrentUser) {
+  return user.role === "admin" && !user.isDemo;
+}
+
+export function canManage(user: CurrentUser, ownerId: string) {
+  return ownerId === user.id || canModerate(user);
 }

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader, EmptyState, ListSkeleton, Badge } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { ConfirmButton } from "@/components/confirm-button";
-import { requireUser } from "@/lib/auth";
+import { canManage, requireUser } from "@/lib/auth";
 import { listEvents, type EventCardData } from "@/lib/queries";
 import { deleteEvent, toggleRsvp } from "@/app/actions/events";
 import { cn, dateParts, formatTime } from "@/lib/utils";
@@ -69,7 +69,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
             <EventRow
               key={e.id}
               event={e}
-              canDelete={e.owner.id === user.id || user.role === "admin"}
+              canDelete={canManage(user, e.owner.id)}
               past={tab === "past"}
             />
           ))}

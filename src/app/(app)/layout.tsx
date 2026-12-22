@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { DemoBanner } from "@/components/demo-banner";
 import { DesktopNav, MobileNav } from "@/components/nav-links";
 import { UserMenu, UserMenuSkeleton } from "@/components/user-menu";
 
@@ -21,6 +22,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <UserMenu />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <DemoBanner />
+        </Suspense>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 md:pb-10">{children}</main>
       <MobileNav />

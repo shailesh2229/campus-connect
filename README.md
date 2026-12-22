@@ -15,11 +15,12 @@ Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **Mong
 | **Events** | Students propose events, admins approve or reject them, RSVP ("I'm going") with attendee count |
 | **Admin dashboard** | Stats, sign-ups chart (14 days), posts by category, approve events, make admin, block / unblock users |
 | **Profile** | Your own posts, notes and events in one place |
+| **Guest demo** | "Try as student" / "Try as admin" buttons log you in to shared demo accounts — no sign-up. The demo admin is read-only for real users: it can't block people, change roles, delete their posts or see their emails |
 
 ### How it is built (good to explain in interviews)
 
 - **Server Components** read data straight from MongoDB; **Server Actions** handle every form (create, like, RSVP, approve…), validated with **Zod**.
-- **Security:** passwords hashed with bcrypt; session is a signed JWT (`jose`) in an `httpOnly`, `sameSite=lax` cookie; every action and API route re-checks the user on the server (Data Access Layer in `src/lib/auth.ts`); only owners or admins can edit or delete; file type and size checked on upload.
+- **Security:** passwords hashed with bcrypt; session is a signed JWT (`jose`) in an `httpOnly`, `sameSite=lax` cookie; every action and API route re-checks the user on the server (Data Access Layer in `src/lib/auth.ts`); only owners or admins can edit or delete; file type and size checked on upload. Demo accounts have no usable password and limited admin rights (`canModerate` in `src/lib/auth.ts`).
 - **Proxy** (`src/proxy.ts`, Next.js 16's new name for middleware) redirects logged-out users away from app pages.
 - **Cache Components / Partial Prerendering:** each page's static frame loads instantly and the user-specific part streams in behind a `<Suspense>` skeleton.
 - **Files** (photos, PDFs) are stored in MongoDB and served through authenticated route handlers.
@@ -64,13 +65,13 @@ npm run seed
 npm run dev
 ```
 
-Open http://localhost:3000. Demo accounts are listed at the top of `scripts/seed.ts`.
+Open http://localhost:3000 and click **Try as student** or **Try as admin**, or log in with the demo accounts listed at the top of `scripts/seed.ts`.
 
 ## Put it online (free)
 
 1. Create a free cluster on **MongoDB Atlas** and copy its connection string.
 2. Push this project to **GitHub**.
-3. Import the repo on **Vercel**, add `MONGODB_URI` and `SESSION_SECRET` as environment variables, and deploy.
+3. Import the repo on **Vercel**, add `MONGODB_URI` and `SESSION_SECRET` as environment variables, and deploy. Guest login is on by default; set `ENABLE_GUEST_LOGIN=false` to hide it.
 4. Run `npm run seed` once against the Atlas database if you want demo data there.
 
 ## Scripts

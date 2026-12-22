@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { requireAdmin } from "@/lib/auth";
+import { canModerate, requireAdmin } from "@/lib/auth";
 import { getAdminStats, listEvents, listUsers } from "@/lib/queries";
 import { setEventStatus } from "@/app/actions/events";
 import { toggleAdmin, toggleBan } from "@/app/actions/admin";
@@ -26,10 +26,11 @@ async function AdminContent({ searchParams }: { searchParams: PageProps<"/admin"
   const admin = await requireAdmin();
   const sp = await searchParams;
   const q = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const fullAccess = canModerate(admin);
   const [stats, pending, users] = await Promise.all([
     getAdminStats(),
     listEvents({ scope: "pending" }, admin.id),
-    listUsers(q),
+    listUsers(q, { hideEmails: !fullAccess }),
   ]);
 
   const tiles = [
@@ -80,6 +81,9 @@ async function AdminContent({ searchParams }: { searchParams: PageProps<"/admin"
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-600">{e.description}</p>
                 </div>
+                {!fullAccess && !e.owner.isDemo ? (
+                  <p className="text-xs text-slate-400">Read-only in demo</p>
+                ) : (
                 <div className="flex gap-2">
                   <form action={setEventStatus.bind(null, e.id, "approved")}>
                     <button className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500">
@@ -92,6 +96,7 @@ async function AdminContent({ searchParams }: { searchParams: PageProps<"/admin"
                     </button>
                   </form>
                 </div>
+                )}
               </li>
             ))}
           </ul>
@@ -102,7 +107,7 @@ async function AdminContent({ searchParams }: { searchParams: PageProps<"/admin"
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
           <h2 className="font-semibold text-slate-900">Users</h2>
           <form className="flex gap-2">
-            <input name="q" defaultValue={q} placeholder="Search name or email" aria-label="Search users" className={inputClassServer} />
+            <input name="q" defaultValue={q} placeholder={fullAccess ? "Search name or email" : "Search name"} aria-label="Search users" className={inputClassServer} />
             <button className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Search</button>
           </form>
         </div>
@@ -137,6 +142,8 @@ async function AdminContent({ searchParams }: { searchParams: PageProps<"/admin"
                   <td className="px-5 py-3">
                     {u.id === admin.id ? (
                       <p className="text-right text-xs text-slate-400">You</p>
+                    ) : !fullAccess ? (
+                      <p className="text-right text-xs text-slate-400">Read-only in demo</p>
                     ) : (
                       <div className="flex justify-end gap-2">
                         <form action={toggleAdmin.bind(null, u.id)}>

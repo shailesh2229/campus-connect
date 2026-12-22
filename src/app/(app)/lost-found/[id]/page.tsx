@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { canManage as canManageContent, requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/queries";
 import { contactOwner, deleteItem, toggleResolved } from "@/app/actions/items";
 import { ItemPhoto, KindBadge } from "@/components/item-card";
@@ -30,7 +30,7 @@ async function ItemDetails({ params }: { params: PageProps<"/lost-found/[id]">["
   if (!item) notFound();
 
   const isOwner = item.owner.id === user.id;
-  const canManage = isOwner || user.role === "admin";
+  const canManage = canManageContent(user, item.owner.id);
 
   return (
     <div className="mt-4 grid gap-6 md:grid-cols-[1.1fr_1fr]">

@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { GuestLoginButtons } from "@/components/guest-login";
 import { Icon, type IconName } from "@/components/icons";
+import { guestLoginEnabled } from "@/lib/demo";
 
 const FEATURES: { icon: IconName; title: string; text: string }[] = [
   {
@@ -73,6 +75,12 @@ export default function Landing() {
               I have an account
             </Link>
           </div>
+          {guestLoginEnabled() && (
+            <div className="mx-auto mt-6 max-w-sm">
+              <p className="mb-2 text-sm text-slate-500">Just looking? Try the demo — no sign-up needed.</p>
+              <GuestLoginButtons />
+            </div>
+          )}
         </div>
       </section>
 

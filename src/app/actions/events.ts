@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { canManage, canModerate, requireAdmin, requireUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { CampusEvent } from "@/lib/models";
 import { isObjectId, type FormState } from "@/lib/utils";
@@ -37,11 +37,11 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
   await CampusEvent.create({
     ...parsed.data,
     owner: user.id,
-    status: user.role === "admin" ? "approved" : "pending",
+    status: canModerate(user) ? "approved" : "pending",
     attendees: [user.id],
   });
   revalidatePath("/events");
-  redirect(user.role === "admin" ? "/events" : "/events?tab=mine");
+  redirect(canModerate(user) ? "/events" : "/events?tab=mine");
 }
 
 export async function toggleRsvp(eventId: string) {
@@ -57,10 +57,15 @@ export async function toggleRsvp(eventId: string) {
 }
 
 export async function setEventStatus(eventId: string, status: "approved" | "rejected") {
-  await requireAdmin();
-  if (!isObjectId(eventId)) return;
+  const admin = await requireAdmin();
+  if (!isObjectId(eventId) || (status !== "approved" && status !== "rejected")) return;
   await connectDB();
-  await CampusEvent.updateOne({ _id: eventId }, { status });
+  const event = await CampusEvent.findById(eventId).populate<{ owner: { isDemo?: boolean } | null }>("owner", "isDemo");
+  if (!event) return;
+  // The demo admin may only moderate events proposed by demo accounts.
+  if (!canModerate(admin) && !event.owner?.isDemo) return;
+  event.status = status;
+  await event.save();
   revalidatePath("/events");
   revalidatePath("/admin");
 }
@@ -71,7 +76,7 @@ export async function deleteEvent(eventId: string) {
   await connectDB();
   const event = await CampusEvent.findById(eventId);
   if (!event) return;
-  if (String(event.owner) !== user.id && user.role !== "admin") return;
+  if (!canManage(user, String(event.owner))) return;
   await event.deleteOne();
   revalidatePath("/events");
 }

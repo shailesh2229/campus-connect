@@ -141,7 +141,7 @@ export type EventCardData = {
   status: "pending" | "approved" | "rejected";
   attendees: number;
   goingByMe: boolean;
-  owner: { id: string; name: string };
+  owner: { id: string; name: string; isDemo: boolean };
 };
 
 export async function listEvents(
@@ -166,7 +166,7 @@ export async function listEvents(
   const docs = await CampusEvent.find(filter)
     .sort(sort)
     .limit(limit)
-    .populate<{ owner: { _id: Types.ObjectId; name: string } }>("owner", "name")
+    .populate<{ owner: { _id: Types.ObjectId; name: string; isDemo?: boolean } }>("owner", "name isDemo")
     .lean();
   return docs.map((d) => ({
     id: String(d._id),
@@ -178,7 +178,11 @@ export async function listEvents(
     status: d.status as EventCardData["status"],
     attendees: d.attendees?.length ?? 0,
     goingByMe: (d.attendees ?? []).some((a) => String(a) === viewerId),
-    owner: { id: d.owner ? String(d.owner._id) : "", name: d.owner?.name ?? "Deleted user" },
+    owner: {
+      id: d.owner ? String(d.owner._id) : "",
+      name: d.owner?.name ?? "Deleted user",
+      isDemo: Boolean(d.owner?.isDemo),
+    },
   }));
 }
 
@@ -232,22 +236,29 @@ export async function getAdminStats() {
   };
 }
 
-export async function listUsers(q?: string) {
+// hideEmails: the demo admin sees the user list, but not real people's emails.
+export async function listUsers(q?: string, { hideEmails = false } = {}) {
   await connectDB();
   const filter: Record<string, unknown> = {};
   if (q?.trim()) {
     const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    filter.$or = [{ name: rx }, { email: rx }];
+    filter.$or = hideEmails ? [{ name: rx }] : [{ name: rx }, { email: rx }];
   }
   const users = await User.find(filter, { passwordHash: 0 }).sort({ createdAt: -1 }).limit(100).lean();
   return users.map((u) => ({
     id: String(u._id),
     name: u.name,
-    email: u.email,
+    email: hideEmails && !u.isDemo ? maskEmail(u.email) : u.email,
     department: u.department,
     year: u.year,
     role: u.role,
     banned: u.banned,
     createdAt: (u as { createdAt?: Date }).createdAt ?? new Date(),
   }));
+}
+
+// "riya.shah@college.edu" -> "r•••@college.edu"
+export function maskEmail(email: string) {
+  const [name, domain] = email.split("@");
+  return `${name.slice(0, 1)}•••@${domain ?? ""}`;
 }
