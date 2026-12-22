@@ -5,6 +5,7 @@
 //   arjun@campus.test   / Demo@1234
 //   meera@campus.test   / Demo@1234
 import mongoose from "mongoose";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { User, Item, Note, CampusEvent, Conversation, Message, FileBlob, Notification } from "../src/lib/models";
 import { rankMatches } from "../src/lib/matching";
@@ -50,7 +51,12 @@ async function main() {
     [User, Item, Note, CampusEvent, Conversation, Message, FileBlob, Notification].map((m) => (m as mongoose.Model<unknown>).deleteMany({})),
   );
 
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  // The demo password above is public (this file is on GitHub). On an online database we use a
+  // random password nobody knows instead, so no one can log in as the seeded admin.
+  // Visitors use the "Try as student / Try as admin" buttons there.
+  const local = /^mongodb:\/\/(127\.0\.0\.1|localhost)[:/]/.test(uri);
+  const password = local ? DEMO_PASSWORD : randomBytes(24).toString("hex");
+  const passwordHash = await bcrypt.hash(password, 10);
   const [admin, riya, arjun, meera] = await User.create([
     { name: "Campus Admin", email: "admin@campus.test", department: "Other", year: 4, role: "admin", passwordHash },
     { name: "Riya Patel", email: "riya@campus.test", department: "Computer Engineering", year: 2, passwordHash },
@@ -147,7 +153,11 @@ async function main() {
   conv.set(`lastReadAt.${meera._id}`, m2.createdAt);
   await conv.save();
 
-  console.log("Done. Demo password for all users:", DEMO_PASSWORD);
+  console.log(
+    local
+      ? `Done. Demo password for all users: ${DEMO_PASSWORD}`
+      : "Done. Online database: demo users got random passwords. Use the Try as student / admin buttons.",
+  );
   console.log("Users:", [admin, riya, arjun, meera].map((u) => u.email).join(", "));
   await mongoose.disconnect();
 }
