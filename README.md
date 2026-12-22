@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Campus Connect
 
-## Getting Started
+A full-stack campus app for college students: **Lost & Found**, **shared notes**, **campus events** and **chat** — with logins, roles and an admin dashboard.
 
-First, run the development server:
+Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **MongoDB + Mongoose**, **TypeScript** and **Tailwind CSS**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+| Area | What it does |
+|---|---|
+| **Accounts** | Sign up / log in with email + password (bcrypt hashes), JWT session in an httpOnly cookie, student and admin roles, blocked users can't log in |
+| **Lost & Found** | Post lost or found items with a photo, search and filter by type, category and status, mark as resolved |
+| **Chat** | "I found it" / "It's mine" opens a private 1-to-1 chat about the item; new messages appear live (polling every 3 s); unread badge in the header |
+| **Notes** | Upload PDF notes by subject and semester, download counter, likes, sort by newest or most downloaded |
+| **Events** | Students propose events, admins approve or reject them, RSVP ("I'm going") with attendee count |
+| **Admin dashboard** | Stats, sign-ups chart (14 days), posts by category, approve events, make admin, block / unblock users |
+| **Profile** | Your own posts, notes and events in one place |
+
+### How it is built (good to explain in interviews)
+
+- **Server Components** read data straight from MongoDB; **Server Actions** handle every form (create, like, RSVP, approve…), validated with **Zod**.
+- **Security:** passwords hashed with bcrypt; session is a signed JWT (`jose`) in an `httpOnly`, `sameSite=lax` cookie; every action and API route re-checks the user on the server (Data Access Layer in `src/lib/auth.ts`); only owners or admins can edit or delete; file type and size checked on upload.
+- **Proxy** (`src/proxy.ts`, Next.js 16's new name for middleware) redirects logged-out users away from app pages.
+- **Cache Components / Partial Prerendering:** each page's static frame loads instantly and the user-specific part streams in behind a `<Suspense>` skeleton.
+- **Files** (photos, PDFs) are stored in MongoDB and served through authenticated route handlers.
+- **REST API** for chat: `GET/POST /api/conversations/:id/messages`.
+
+## Project structure
+
+```
+src/
+  app/
+    (auth)/login, signup        login and sign-up pages
+    (app)/dashboard, lost-found, notes, events, messages, admin, profile
+    actions/                    Server Actions (auth, items, notes, events, admin)
+    api/                        route handlers (files, note download, chat)
+  components/                   UI pieces (cards, forms, nav, charts)
+  lib/                          db connection, models, auth, queries, chat
+  proxy.ts                      login redirect check
+scripts/
+  dev-db.ts                     local MongoDB for development
+  seed.ts                       demo data
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run it on your computer
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Needs **Node.js 20+**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env.local        # then put a long random text in SESSION_SECRET
+```
 
-## Learn More
+Terminal 1 — start a local database (downloads MongoDB the first time):
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run db
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Terminal 2 — add demo data and start the app:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run seed
+npm run dev
+```
 
-## Deploy on Vercel
+Open http://localhost:3000. Demo accounts are listed at the top of `scripts/seed.ts`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Put it online (free)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a free cluster on **MongoDB Atlas** and copy its connection string.
+2. Push this project to **GitHub**.
+3. Import the repo on **Vercel**, add `MONGODB_URI` and `SESSION_SECRET` as environment variables, and deploy.
+4. Run `npm run seed` once against the Atlas database if you want demo data there.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | start the app in development |
+| `npm run db` | start a local MongoDB on port 27017 |
+| `npm run seed` | reset the database with demo data |
+| `npm run build` | production build |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
