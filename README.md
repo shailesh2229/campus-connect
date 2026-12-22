@@ -6,9 +6,9 @@ A full-stack campus app for college students: **Lost & Found**, **shared notes**
 
 Built with **Next.js 16 (App Router, Server Actions, Cache Components)**, **MongoDB + Mongoose**, **TypeScript** and **Tailwind CSS**.
 
-![Campus Connect demo](docs/screenshots/demo.gif)
+**🔗 Live demo: https://campus-connect-iota-rouge.vercel.app** — click **Try as student** or **Try as admin**, no sign-up needed.
 
-**Try it without signing up:** click **Try as student** or **Try as admin** on the home page.
+![Campus Connect demo](docs/screenshots/demo.gif)
 
 ## Screenshots
 
@@ -95,6 +95,9 @@ npm run dev
 Open http://localhost:3000 and click **Try as student** or **Try as admin**, or log in with the demo accounts listed at the top of `scripts/seed.ts`.
 
 ## Put it online (free)
+
+The live demo runs on **Vercel** (Hobby plan) with a free **MongoDB Atlas** cluster. Every push to `main` deploys automatically.
+
 
 1. Create a free cluster on **MongoDB Atlas** and copy its connection string.
 2. Push this project to **GitHub**.
